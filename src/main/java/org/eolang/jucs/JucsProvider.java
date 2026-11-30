@@ -4,6 +4,8 @@
  */
 package org.eolang.jucs;
 
+import java.io.IOException;
+import java.net.JarURLConnection;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.FileSystems;
@@ -12,10 +14,14 @@ import java.nio.file.Path;
 import java.nio.file.PathMatcher;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.Objects;
+import java.util.jar.JarFile;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
 import org.cactoos.io.ResourceOf;
 import org.cactoos.text.TextOf;
 import org.cactoos.text.UncheckedText;
@@ -66,10 +72,7 @@ final class JucsProvider implements ArgumentsProvider,
         final PathMatcher matcher = FileSystems.getDefault().getPathMatcher(
             String.format("glob:%s", this.annotation.glob())
         );
-        final String[] subs = JucsProvider.NEWLINE.split(
-            new UncheckedText(new TextOf(new ResourceOf(home))).asString(), -1
-        );
-        for (final String sub : subs) {
+        for (final String sub : JucsProvider.listing(home)) {
             if (sub.isEmpty()) {
                 continue;
             }
@@ -93,6 +96,37 @@ final class JucsProvider implements ArgumentsProvider,
         return out;
     }
 
+    private static Collection<String> listing(final String home) {
+        final URL url = Thread.currentThread().getContextClassLoader().getResource(home);
+        final Collection<String> subs;
+        if (JucsProvider.packed(url)) {
+            subs = JucsProvider.entries(url);
+        } else {
+            subs = Arrays.asList(
+                JucsProvider.NEWLINE.split(
+                    new UncheckedText(new TextOf(new ResourceOf(home))).asString(), -1
+                )
+            );
+        }
+        return subs;
+    }
+
+    private static Collection<String> entries(final URL url) {
+        final JarURLConnection conn = JucsProvider.connection(url);
+        final String base = conn.getEntryName();
+        final Collection<String> subs = new LinkedHashSet<>(0);
+        try (JarFile jar = conn.getJarFile()) {
+            jar.stream()
+                .map(ZipEntry::getName)
+                .filter(name -> name.length() > base.length() && name.startsWith(base))
+                .map(name -> name.substring(base.length()).split("/", 2)[0])
+                .forEach(subs::add);
+        } catch (final IOException ex) {
+            throw new IllegalStateException(ex);
+        }
+        return subs;
+    }
+
     private static boolean directory(final String name) {
         final URL url = Thread.currentThread().getContextClassLoader().getResource(name);
         boolean dir = false;
@@ -102,8 +136,30 @@ final class JucsProvider implements ArgumentsProvider,
             } catch (final URISyntaxException ex) {
                 throw new IllegalStateException(ex);
             }
+        } else if (JucsProvider.packed(url)) {
+            final JarURLConnection conn = JucsProvider.connection(url);
+            try (JarFile jar = conn.getJarFile()) {
+                final ZipEntry entry = jar.getEntry(conn.getEntryName());
+                dir = Objects.nonNull(entry) && entry.isDirectory();
+            } catch (final IOException ex) {
+                throw new IllegalStateException(ex);
+            }
         }
         return dir;
+    }
+
+    private static boolean packed(final URL url) {
+        return Objects.nonNull(url) && "jar".equals(url.getProtocol());
+    }
+
+    private static JarURLConnection connection(final URL url) {
+        try {
+            final JarURLConnection conn = (JarURLConnection) url.openConnection();
+            conn.setUseCaches(false);
+            return conn;
+        } catch (final IOException ex) {
+            throw new IllegalStateException(ex);
+        }
     }
 
     private static String normalize(final Path path) {
