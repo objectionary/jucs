@@ -23,7 +23,8 @@ import org.junit.jupiter.params.provider.ArgumentsSource;
 public @interface ClasspathSource {
 
     /**
-     * The directory in classpath.
+     * The directory in the classpath. Leading and trailing slashes
+     * are ignored. The remaining path must be nonempty.
      *
      * @return Path in classpath, e.g. "org/example/packs/"
      */
