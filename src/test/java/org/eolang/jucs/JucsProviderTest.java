@@ -67,7 +67,7 @@ final class JucsProviderTest {
     @ClasspathSource(value = "com/yegor256/jucs", glob = "**/*.text")
     void exposesPathForTextFiles(final String content, final String path) {
         Assertions.assertTrue(
-            Arrays.asList("x.text", "bar/y.text", "foo/baz/deep.text").contains(path)
+            Arrays.asList("bar/y.text", "foo/baz/deep.text").contains(path)
         );
     }
 

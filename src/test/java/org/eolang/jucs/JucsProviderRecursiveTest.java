@@ -16,6 +16,16 @@ import org.junit.jupiter.params.ParameterizedTest;
 final class JucsProviderRecursiveTest {
 
     @ParameterizedTest
+    @ClasspathSource("sample/")
+    void findsDirectChildByDefault(final String content, final String path) {
+        Assertions.assertIterableEquals(
+            Arrays.asList("sample", "case.txt"),
+            Arrays.asList(content.trim(), path),
+            "The default glob must find a text file directly inside the source directory"
+        );
+    }
+
+    @ParameterizedTest
     @ClasspathSource(value = "dotted-fixtures", glob = "**/*.txt")
     void traversesDottedDirectory(final String content, final String path) {
         Assertions.assertIterableEquals(
