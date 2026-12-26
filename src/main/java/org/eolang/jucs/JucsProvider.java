@@ -169,12 +169,17 @@ final class JucsProvider implements ArgumentsProvider,
     private String sanitized() {
         final String path = this.annotation.value();
         int begin = 0;
-        if (path.charAt(0) == '/') {
-            begin = 1;
-        }
         int end = path.length();
-        if (path.charAt(end - 1) == '/') {
+        while (begin < end && path.charAt(begin) == '/') {
+            begin += 1;
+        }
+        while (end > begin && path.charAt(end - 1) == '/') {
             end -= 1;
+        }
+        if (begin == end) {
+            throw new IllegalArgumentException(
+                String.format("@ClasspathSource must name a classpath directory, got \"%s\"", path)
+            );
         }
         return path.substring(begin, end);
     }
