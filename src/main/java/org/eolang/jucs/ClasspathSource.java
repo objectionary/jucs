@@ -31,10 +31,11 @@ public @interface ClasspathSource {
     String value();
 
     /**
-     * The glob to search for (don't use just {@code "**"}, always
-     * add extension, like {@code "**.txt"}!).
+     * The glob to search for, relative to the source directory.
+     * The default matches {@code .txt} files both directly in that
+     * directory and in its subdirectories.
      *
-     * @return Glob searching pattern, e.g. "**&#47;*.txt"
+     * @return Glob pattern, e.g. {@code "**.txt"}
      */
-    String glob() default "**/*.txt";
+    String glob() default "**.txt";
 }

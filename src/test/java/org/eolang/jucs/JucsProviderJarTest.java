@@ -39,6 +39,16 @@ final class JucsProviderJarTest {
         );
     }
 
+    @ParameterizedTest
+    @ClasspathSource("packaged/nested")
+    void readsDirectChildFromJarByDefault(final String content, final String path) {
+        Assertions.assertIterableEquals(
+            Arrays.asList("hello", "case.txt"),
+            Arrays.asList(content, path),
+            "The default glob must match a direct child relative to the selected JAR directory"
+        );
+    }
+
     /**
      * Puts a JAR with fixtures on the context class loader.
      *
